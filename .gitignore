@@ -17,3 +17,13 @@ build/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# Secrets and key material
+.env
+.env.*
+!.env.example
+.dev.vars*
+*.pem
+*.key
+*credentials*.json
+*service-account*.json
