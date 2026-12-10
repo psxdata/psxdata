@@ -645,6 +645,29 @@ def test_symbols_returns_dataframe(mock_cache):
     assert "sector_name" in result.columns
 
 
+def test_symbols_filters_full_records_by_index(mock_cache):
+    """symbols(index=...) returns full symbol records for that index only."""
+    expected = pd.DataFrame({
+        "symbol": ["ENGRO", "LUCK", "HBL"],
+        "name": ["Engro Corporation", "Lucky Cement", "HBL"],
+        "sector_name": ["FERTILIZER", "CEMENT", "BANKS"],
+        "is_etf": [False, False, False],
+        "is_debt": [False, False, False],
+        "is_gem": [False, False, False],
+    })
+    index_df = pd.DataFrame({"symbol": ["LUCK", "ENGRO"]})
+    client = mock_cache
+    with (
+        patch.object(client._symbols, "fetch", return_value=expected),
+        patch.object(client._indices, "fetch", return_value=index_df),
+    ):
+        result = client.symbols(index="KSE100", cache=False)
+
+    assert list(result["symbol"]) == ["ENGRO", "LUCK"]
+    assert list(result["name"]) == ["Engro Corporation", "Lucky Cement"]
+    assert list(result["sector_name"]) == ["FERTILIZER", "CEMENT"]
+
+
 def test_symbols_shares_cache_with_tickers(mock_cache):
     """symbols() and tickers(index=None) share the 'symbols_all' cache key."""
     symbols_df = pd.DataFrame({
