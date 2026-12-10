@@ -546,14 +546,18 @@ class PSXClient:
             self._cache.set_dict(cache_key, data, ttl=CACHE_TTL_TODAY)
         return data
 
-    def symbols(self, cache: bool = True) -> pd.DataFrame:
-        """Return all listed PSX symbols with sector names.
+    def symbols(self, cache: bool = True, index: str | None = None) -> pd.DataFrame:
+        """Return listed PSX symbols with sector names, optionally filtered by index.
 
         Reuses the 'symbols_all' cache key shared with tickers(index=None).
+        When ``index`` is provided, only symbols in that index are returned.
 
+        Args:
+            cache: If ``False``, bypass cache.
+            index: Optional index name, e.g. ``"KSE100"``.
         Returns:
             DataFrame with columns: symbol, name, sector_name, is_etf, is_debt, is_gem.
-            Empty DataFrame if PSX returns no data.
+            Empty DataFrame if PSX returns no data or the index has no matching symbols.
         """
         df: pd.DataFrame | None = None
         if cache:
@@ -563,7 +567,12 @@ class PSXClient:
             df = self._symbols.fetch()
             if cache and not df.empty:
                 self._cache.set("symbols_all", df, ttl=CACHE_TTL_TODAY)
-        return df if df is not None else pd.DataFrame()
+        if df is None:
+            return pd.DataFrame()
+        if index is not None and not df.empty and "symbol" in df.columns:
+            index_symbols = self.tickers(index=index, cache=cache)
+            df = df[df["symbol"].isin(index_symbols)].reset_index(drop=True)
+        return df
 
     # ------------------------------------------------------------------
     # Private helpers
@@ -886,10 +895,10 @@ def eligible_scrips(cache: bool = True) -> dict[str, pd.DataFrame]:
     return _client().eligible_scrips(cache=cache)
 
 
-def symbols(cache: bool = True) -> pd.DataFrame:
-    """Return all listed PSX symbols with sector names.
+def symbols(cache: bool = True, index: str | None = None) -> pd.DataFrame:
+    """Return listed PSX symbols with sector names, optionally filtered by index.
 
     Returns:
         DataFrame with columns: symbol, name, sector_name, is_etf, is_debt, is_gem.
     """
-    return _client().symbols(cache=cache)
+    return _client().symbols(cache=cache, index=index)

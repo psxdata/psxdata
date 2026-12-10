@@ -34,4 +34,10 @@ print("\n5. KSE-100 top 5 by index weight")
 idx = psxdata.indices("KSE100")
 print(idx.nlargest(5, "idx_weight")[["symbol", "idx_weight"]])
 
+# 6. KSE-100 symbols with company and sector details
+print("\n6. KSE-100 symbol details (first 5)")
+kse100_symbols = psxdata.symbols(index="KSE100")
+print(f"Total: {len(kse100_symbols)} symbols")
+print(kse100_symbols[["symbol", "name", "sector_name"]].head())
+
 print("\nDone. See https://docs.psxdata.org for full documentation.")
