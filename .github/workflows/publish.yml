@@ -1,10 +1,21 @@
 name: Publish to PyPI
-run-name: "Publish ${{ github.ref_name }} to PyPI"
+run-name: "Publish ${{ inputs.tag || github.ref_name }} to PyPI"
 
 on:
   push:
     tags:
       - "v*"
+  # Publishes a tag that already exists, e.g. when its original run failed
+  # and is too old for GitHub to re-run.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish, e.g. v1.5.0"
+        required: true
+        type: string
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 permissions: {}
 
@@ -16,6 +27,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -25,11 +38,11 @@ jobs:
       - name: Check tag matches pyproject.toml version
         run: |
           PKG_VERSION=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
-          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          TAG_VERSION="${TAG#v}"
           echo "Package version: $PKG_VERSION"
           echo "Tag version:     $TAG_VERSION"
           if [ "$PKG_VERSION" != "$TAG_VERSION" ]; then
-            echo "ERROR: tag $GITHUB_REF_NAME does not match pyproject.toml version $PKG_VERSION"
+            echo "ERROR: tag $TAG does not match pyproject.toml version $PKG_VERSION"
             exit 1
           fi
 
@@ -44,6 +57,8 @@ jobs:
         python-version: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -69,6 +84,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
